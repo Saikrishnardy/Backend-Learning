@@ -35,4 +35,9 @@ public class JobController {
         jobService.deleteJob(postId);
         return "deleted";
     }
+    @GetMapping("load")
+    public String load() {
+        jobService.load();
+        return "success";
+    }
 }

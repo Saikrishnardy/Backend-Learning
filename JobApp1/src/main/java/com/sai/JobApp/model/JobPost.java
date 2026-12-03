@@ -1,12 +1,17 @@
 package com.sai.JobApp.model;
+import jakarta.persistence.Entity;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.context.annotation.Primary;
+import jakarta.persistence.Id;
 
 import java.util.List;
 @Data
 @NoArgsConstructor
 //@AllArgsConstructor
+@Entity
 public class JobPost {
+    @Id
     private int postId;
     private String postProfile;
     private String postDesc;
