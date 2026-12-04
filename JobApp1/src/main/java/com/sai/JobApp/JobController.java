@@ -6,11 +6,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 @RestController
-@CrossOrigin
+@CrossOrigin(origins = "http://localhost:3000")
 public class JobController {
     @Autowired
     private JobService jobService;
-    @GetMapping("jobPost")
+    @GetMapping("jobPosts")
     public List<JobPost> getAllJobs() {
         List<JobPost> jobPosts = jobService.getAllJobs();
         return jobPosts;
@@ -39,5 +39,9 @@ public class JobController {
     public String load() {
         jobService.load();
         return "success";
+    }
+    @GetMapping("jobPosts/keyword/{keyWord}")
+    public  List<JobPost> searchByKeyword(@PathVariable("keyWord") String keyWord) {
+        return jobService.search(keyWord);
     }
 }

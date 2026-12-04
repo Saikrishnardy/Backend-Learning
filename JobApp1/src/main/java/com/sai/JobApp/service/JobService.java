@@ -145,5 +145,8 @@ public List<JobPost> getAllJobs(){
        jobRepo.saveAll(jobs);
     }
 
+    public List<JobPost> search(String keyWord) {
+    return jobRepo.findByPostProfileContainingOrPostDescContainingIgnoreCase(keyWord,keyWord);
+    }
 }
 

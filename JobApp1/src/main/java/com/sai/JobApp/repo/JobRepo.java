@@ -11,6 +11,8 @@ import java.util.List;
 @Repository
 public interface JobRepo extends JpaRepository<JobPost, Integer> {
 
+    List<JobPost> findByPostProfileContainingOrPostDescContainingIgnoreCase(String keyWord, String keyWord1);
+
 }
 //    private final List<JobPost> jobs = new ArrayList<>(Arrays.asList(
 //
