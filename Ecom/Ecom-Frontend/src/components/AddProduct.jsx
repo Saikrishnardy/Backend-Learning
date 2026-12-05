@@ -23,31 +23,73 @@ const AddProduct = () => {
     setImage(e.target.files[0]);
     // setProduct({...product, image: e.target.files[0]})
   };
-
-  const submitHandler = (event) => {
+  const submitHandler = async (event) => {
     event.preventDefault();
+
+    if (!image) {
+      alert("Please select an image");
+      return;
+    }
+
+    if (
+        product.price === "" ||
+        product.stockQuantity === ""
+    ) {
+      alert("Please enter price and stock quantity");
+      return;
+    }
+
+    const price = Number(product.price);
+    const stockQuantity = Number(product.stockQuantity);
+
+    if (!Number.isFinite(price) || price < 0) {
+      alert("Enter a valid price");
+      return;
+    }
+
+    if (!Number.isInteger(stockQuantity) || stockQuantity < 0) {
+      alert("Enter a valid stock quantity");
+      return;
+    }
+
+    const productData = {
+      ...product,
+      price: price,
+      stockQuantity: stockQuantity
+    };
+
+    delete productData.id;
+
+    console.log("Product JSON:", JSON.stringify(productData));
+
     const formData = new FormData();
-    formData.append("imageFile", image);
+
     formData.append(
-      "product",
-      new Blob([JSON.stringify(product)], { type: "application/json" })
+        "product",
+        new Blob(
+            [JSON.stringify(productData)],
+            { type: "application/json" }
+        )
     );
 
-    axios
-      .post("http://localhost:8080/api/product", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      })
-      .then((response) => {
-        console.log("Product added successfully:", response.data);
-        alert("Product added successfully");
-      })
-      .catch((error) => {
-        console.error("Error adding product:", error);
-        alert("Error adding product");
-      });
+    formData.append("imageFile", image);
+
+    try {
+      const response = await axios.post(
+          "http://localhost:8080/api/product",
+          formData
+      );
+
+      console.log(response.data);
+      alert("Product added successfully");
+
+    } catch (error) {
+      console.error("Status:", error.response?.status);
+      console.error("Backend response:", error.response?.data);
+      console.error(error);
+    }
   };
+
 
   return (
     <div className="container">
