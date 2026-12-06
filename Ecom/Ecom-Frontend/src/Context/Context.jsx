@@ -1,73 +1,174 @@
+
 import axios from "../axios";
-import { useState, useEffect, createContext } from "react";
+import { useState, useEffect, useCallback, createContext } from "react";
 
 const AppContext = createContext({
   data: [],
+  setData: () => {},
   isError: "",
   cart: [],
-  addToCart: (product) => {},
-  removeFromCart: (productId) => {},
-  refreshData:() =>{},
-  updateStockQuantity: (productId, newQuantity) =>{}
-  
+  addToCart: () => {},
+  removeFromCart: () => {},
+  refreshData: async () => {},
+  clearCart: () => {},
 });
 
 export const AppProvider = ({ children }) => {
+
   const [data, setData] = useState([]);
   const [isError, setIsError] = useState("");
-  const [cart, setCart] = useState(JSON.parse(localStorage.getItem('cart')) || []);
 
-
-  const addToCart = (product) => {
-    const existingProductIndex = cart.findIndex((item) => item.id === product.id);
-    if (existingProductIndex !== -1) {
-      const updatedCart = cart.map((item, index) =>
-        index === existingProductIndex
-          ? { ...item, quantity: item.quantity + 1 }
-          : item
-      );
-      setCart(updatedCart);
-      localStorage.setItem('cart', JSON.stringify(updatedCart));
-    } else {
-      const updatedCart = [...cart, { ...product, quantity: 1 }];
-      setCart(updatedCart);
-      localStorage.setItem('cart', JSON.stringify(updatedCart));
+  const [cart, setCart] = useState(() => {
+    try {
+      const savedCart = localStorage.getItem("cart");
+      return savedCart ? JSON.parse(savedCart) : [];
+    } catch {
+      return [];
     }
-  };
+  });
 
-  const removeFromCart = (productId) => {
-    console.log("productID",productId)
-    const updatedCart = cart.filter((item) => item.id !== productId);
-    setCart(updatedCart);
-    localStorage.setItem('cart', JSON.stringify(updatedCart));
-    console.log("CART",cart)
-  };
-
-  const refreshData = async () => {
+  // Fetch products from backend
+  const refreshData = useCallback(async () => {
     try {
       const response = await axios.get("/products");
-      setData(response.data);
+      const products = response.data;
+
+      setData(products);
+      setIsError("");
+
+      // Synchronize existing cart quantities with actual stock
+      setCart((currentCart) =>
+          currentCart.flatMap((item) => {
+
+            const latestProduct = products.find(
+                (p) => Number(p.id) === Number(item.id)
+            );
+
+            if (!latestProduct) return [];
+
+            const availableStock = Number(
+                latestProduct.stockQuantity
+            );
+
+            const safeQuantity = Math.min(
+                Number(item.quantity),
+                availableStock
+            );
+
+            if (safeQuantity <= 0) return [];
+
+            const { imageData, ...productWithoutImage } =
+                latestProduct;
+
+            return [{
+              ...item,
+              ...productWithoutImage,
+              quantity: safeQuantity
+            }];
+          })
+      );
+
     } catch (error) {
+      console.error("Error fetching products:", error);
       setIsError(error.message);
     }
-  };
-
-  const clearCart =() =>{
-    setCart([]);
-  }
-  
-  useEffect(() => {
-    refreshData();
   }, []);
 
+  // Add product to cart
+  const addToCart = (product) => {
+
+    const existingProduct = cart.find(
+        (item) => Number(item.id) === Number(product.id)
+    );
+
+    const currentQuantity = existingProduct
+        ? existingProduct.quantity
+        : 0;
+
+    const availableStock = Number(product.stockQuantity);
+
+    // Check product availability
+    if (!product.productAvailable || availableStock <= 0) {
+      return false;
+    }
+
+    // Prevent adding beyond available stock
+    if (currentQuantity >= availableStock) {
+      return false;
+    }
+
+    let updatedCart;
+
+    if (existingProduct) {
+
+      updatedCart = cart.map((item) =>
+          Number(item.id) === Number(product.id)
+              ? {
+                ...item,
+                quantity: item.quantity + 1,
+                stockQuantity: availableStock
+              }
+              : item
+      );
+
+    } else {
+
+      const { imageData, ...productWithoutImage } = product;
+
+      updatedCart = [
+        ...cart,
+        {
+          ...productWithoutImage,
+          quantity: 1,
+          stockQuantity: availableStock
+        }
+      ];
+
+    }
+
+    setCart(updatedCart);
+
+    return true;
+  };
+  // Remove product from cart
+  const removeFromCart = (productId) => {
+    setCart((currentCart) =>
+        currentCart.filter(
+            (item) => String(item.id) !== String(productId)
+        )
+    );
+  };
+
+  // Clear cart
+  const clearCart = () => {
+    setCart([]);
+  };
+
+  // Fetch products when provider mounts
   useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(cart));
+    refreshData();
+  }, [refreshData]);
+
+  // Persist cart in localStorage
+  useEffect(() => {
+    localStorage.setItem("cart", JSON.stringify(cart));
   }, [cart]);
-  
+
   return (
-    <AppContext.Provider value={{ data, isError, cart, addToCart, removeFromCart,refreshData, clearCart  }}>
-      {children}
-    </AppContext.Provider>
+      <AppContext.Provider
+          value={{
+            data,
+            setData,
+            isError,
+            cart,
+            addToCart,
+            removeFromCart,
+            refreshData,
+            clearCart
+          }}
+      >
+        {children}
+      </AppContext.Provider>
   );
 };
 
