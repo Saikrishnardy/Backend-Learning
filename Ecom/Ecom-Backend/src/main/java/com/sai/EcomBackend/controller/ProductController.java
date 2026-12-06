@@ -64,15 +64,26 @@ public class ProductController {
                 .contentType(MediaType.parseMediaType(product.getImageType()))
                 .body(imageData);
     }
-    @PutMapping("/product/{id}")
-    public ResponseEntity<?> updateProduct(@PathVariable int id,@RequestPart Product product,@RequestPart MultipartFile imageFile) {
+    @PutMapping(
+            value = "/product/{id}",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<?> updateProduct(
+            @PathVariable int id,
+            @RequestPart("product") Product product,
+            @RequestPart(value = "imageFile", required = false) MultipartFile imageFile) {
 
-        Product updatedProduct = null;
         try {
-            updatedProduct = productService.updateProduct(id,product,imageFile);
+            Product updatedProduct =
+                    productService.updateProduct(id, product, imageFile);
+
             return new ResponseEntity<>(updatedProduct, HttpStatus.OK);
+
         } catch (IOException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(
+                    e.getMessage(),
+                    HttpStatus.INTERNAL_SERVER_ERROR
+            );
         }
     }
     @DeleteMapping("/product/{id}")
@@ -84,5 +95,9 @@ public class ProductController {
             productService.deleteProduct(id);
            return new ResponseEntity<>("Deleted",HttpStatus.OK);
         }
+    }
+    @GetMapping("products/search")
+    public ResponseEntity<List<Product>> searchProducts(@RequestParam("keyword") String keyword) {
+        return new ResponseEntity<>(productService.searchByKeyWord(keyword),HttpStatus.OK);
     }
 }
